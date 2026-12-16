@@ -76,3 +76,17 @@ SELECT add_continuous_aggregate_policy('hourly_imbalance_summary',
     schedule_interval => INTERVAL '15 minutes',
     if_not_exists => TRUE
 );
+
+-- 5. German Renewable Hub Weather (15-min intervals from Open-Meteo)
+CREATE TABLE IF NOT EXISTS weather_metrics_15m (
+    event_time                TIMESTAMPTZ NOT NULL,
+    location_name             VARCHAR(32) NOT NULL DEFAULT 'DE_COMPOSITE',
+    wind_speed_100m_ms        DOUBLE PRECISION,
+    shortwave_radiation_wm2   DOUBLE PRECISION,
+    temperature_2m_c          DOUBLE PRECISION,
+    cloud_cover_pct           DOUBLE PRECISION,
+    updated_at                TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (event_time, location_name)
+);
+
+SELECT create_hypertable('weather_metrics_15m', 'event_time', if_not_exists => TRUE);
