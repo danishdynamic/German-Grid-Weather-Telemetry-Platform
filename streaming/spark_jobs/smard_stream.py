@@ -3,6 +3,10 @@ import psycopg
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import DoubleType, StringType, StructField, StructType, TimestampType
+import sys
+sys.path.insert(0, "/opt/spark/work-dir")
+from analytics.imbalance.imbalance_metrics import enrich_imbalance_analytics
+
 
 KAFKA_INTERNAL_SERVERS = os.getenv("KAFKA_INTERNAL_SERVERS", "kafka:29092")
 RAW_TOPIC = "smard-raw-metrics"
@@ -142,6 +146,9 @@ def upsert_microbatch(batch_df, batch_id: int):
                 (affected_times,),
             )
         conn.commit()
+        updated, alerts = enrich_imbalance_analytics(conn_str=DB_CONN_STR)
+
+    print(f"[Batch {batch_id}] Upserted {len(raw_rows)} raw events | Enriched {updated} intervals, {alerts} alerts.")
     print(f"[Batch {batch_id}] Upserted {len(raw_rows)} raw events across {len(affected_times)} intervals.")
 
 
