@@ -1,0 +1,35 @@
+# Python & Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Environment variables (keeps .env.example tracked)
+.env
+.env.local
+
+# Jupyter & Local Data
+.ipynb_checkpoints/
+data/
+*.parquet
+*.csv
+
+# Spark & Streaming
+spark-warehouse/
+derby.log
+metastore_db/
+checkpoints/
+
+# Frontend (React / Vite)
+node_modules/
+dist/
+build/
+.vite/
+
+# IDEs & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
