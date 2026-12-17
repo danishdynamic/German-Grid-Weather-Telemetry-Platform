@@ -8,11 +8,11 @@ An end to end real time data engineering and market analytics platform tracking 
 flowchart LR
     subgraph Ingestion ["1. Ingestion & Streaming"]
         SMARD["SMARD API<br/>(15-min Market & Grid)"] --> Kafka["Apache Kafka (KRaft)<br/>Streaming Broker"]
-        Kafka --> Spark["Spark Structured Streaming<br/>Micro-batch Processing"]
+        Kafka --> Spark["Spark Structured Streaming<br/>Micro batch Processing"]
         Meteo["Open-Meteo API<br/>(15-min DE Wind/Solar)"]
     end
 
-    subgraph Storage ["2. Time-Series Storage"]
+    subgraph Storage ["2. Time Series Storage"]
         Spark -->|Write Stream| TSDB[("TimescaleDB<br/>PostgreSQL Hypertables")]
         Meteo -->|Direct Ingest| TSDB
     end
@@ -38,7 +38,7 @@ flowchart LR
 
 ## Dashboard & Pipeline Preview
 
-### Real-Time Imbalance Price & Spread Intelligence (`http://localhost:5173`)
+### Real Time Imbalance Price & Spread Intelligence (`http://localhost:5173`)
 <p align="center">
   <img src="docs/images/Renewable.gif" alt="Dashboard Overview" width="100%" />
 </p>
