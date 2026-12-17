@@ -7,41 +7,36 @@ class SpreadEstimate:
     price_spread_eur_mwh: float
     market_regime: str  # "SHORT_SCARCITY" | "BALANCED" | "LONG_SURPLUS"
 
+# Baseline offset between SMARD total generation forecast (122) and VRE-only actuals (4067+1225+4068)
+BASELINE_OFFSET_MWH = 7000.0
+
 def estimate_imbalance_price(
     day_ahead_price: float,
     net_imbalance_mwh: float,
     actual_residual_load_mwh: float | None = None,
 ) -> SpreadEstimate:
     """
-    Estimate German 15-min imbalance settlement price proxy from Day-Ahead price
-    and physical residual load imbalance (MWh per 15-min interval).
-
-    In Germany (DE-LU):
-    - Positive net_imbalance_mwh (> 0) means actual residual load exceeded forecast
-      (grid is physically short -> upward balancing activation -> positive price spread).
-    - Negative net_imbalance_mwh (< 0) means renewables/load came in looser than forecast
-      (grid is physically long -> downward balancing / negative price pressure).
+    Estimate realistic German 15-min imbalance settlement price proxy (EUR/MWh)
+    from Day-Ahead price and centered residual load deviation.
     """
-    # Convert 15-min MWh imbalance into average MW power deviation (15 min = 0.25 hr)
-    imbalance_mw = net_imbalance_mwh * 4.0
+    centered_imbalance_mwh = net_imbalance_mwh - BASELINE_OFFSET_MWH
+    # Convert 15-min MWh deviation into average MW power imbalance (15 min = 0.25 hr)
+    imbalance_mw = centered_imbalance_mwh * 4.0
 
-    # Non-linear merit-order sensitivity: small deviations (< 500 MW) move modestly,
-    # while large deviations (> 1,500 MW) trigger steep peaking/curtailment pricing.
     abs_mw = abs(imbalance_mw)
-    linear_component = 0.018 * imbalance_mw
-    convex_component = math.copysign(0.000012 * (abs_mw ** 2), imbalance_mw)
+    linear_component = 0.025 * imbalance_mw
+    convex_component = math.copysign(0.000015 * (abs_mw ** 2), imbalance_mw)
 
-    # Scarcity multiplier when residual thermal demand is already tight (> 35,000 MW)
-    scarcity_multiplier = 1.0
-    if actual_residual_load_mwh is not None and (actual_residual_load_mwh * 4.0) > 35000:
-        scarcity_multiplier = 1.25
+    scarcity_multiplier = 1.2 if (actual_residual_load_mwh is not None and actual_residual_load_mwh > 6000) else 1.0
 
-    spread = round((linear_component + convex_component) * scarcity_multiplier, 2)
+    # Clamp spread to realistic German intraday/reBAP bounds (-150 to +350 EUR/MWh)
+    raw_spread = (linear_component + convex_component) * scarcity_multiplier
+    spread = round(max(-150.0, min(350.0, raw_spread)), 2)
     proxy_price = round(day_ahead_price + spread, 2)
 
-    if imbalance_mw > 400:
+    if imbalance_mw > 350:
         regime = "SHORT_SCARCITY"
-    elif imbalance_mw < -400:
+    elif imbalance_mw < -350:
         regime = "LONG_SURPLUS"
     else:
         regime = "BALANCED"
